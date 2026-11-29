@@ -3,7 +3,7 @@
   "short_name": "Poznámky",
   "description": "Poznámkový blok, který se ukládá sám. Funguje i bez internetu.",
   "lang": "cs",
-  "id": "./",
+  "id": "/poznamky/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

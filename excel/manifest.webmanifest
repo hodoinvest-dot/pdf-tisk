@@ -3,7 +3,7 @@
   "short_name": "Excel",
   "description": "Tabulky Excel (.xlsx) se součty a tiskem. Funguje i bez internetu.",
   "lang": "cs",
-  "id": "./",
+  "id": "/excel/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
