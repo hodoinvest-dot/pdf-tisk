@@ -784,6 +784,7 @@ button.filebtn { font-weight: 700; }
       <label class="sheetpick" for="sheetSel">List <select id="sheetSel"></select></label>
       <button type="button" id="addSheetBtn" title="Přidat nový prázdný list">+ List</button>
       <button type="button" id="dupSheetBtn" title="Vytvořit kopii celého listu">Kopírovat list</button>
+      <button type="button" id="delSheetBtn" title="Odstranit tento list ze sešitu">Smazat list</button>
       <span class="sep"></span>
       <button type="button" data-xs="b" title="Tučné (Ctrl+B)"><b>B</b></button>
       <button type="button" data-xs="i" title="Kurzíva (Ctrl+I)"><i>I</i></button>
@@ -811,6 +812,7 @@ button.filebtn { font-weight: 700; }
       </select>
       <button type="button" id="xDecMore" title="Přidat desetinné místo">,0+</button>
       <button type="button" id="xDecLess" title="Ubrat desetinné místo">,0−</button>
+      <button type="button" id="xClearVal" title="Vymaže text a čísla v označených buňkách (klávesa Delete)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vymazat obsah</button>
       <button type="button" id="xClear" title="Vymazat formát označených buněk">Vymazat formát</button>
       <span class="sep"></span>
       <button type="button" id="xUndo" title="Zpět (Ctrl+Z)" aria-label="Zpět"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -4613,6 +4615,15 @@ button.filebtn { font-weight: 700; }
     book.sheets.splice(book.active + 1, 0, copy); switchSheet(book.active + 1);
     status("List je zkopírovaný jako „" + copy.name + "“.", false, 3000);
   });
+  $("delSheetBtn").addEventListener("click", function () {
+    if (!book) return;
+    if (book.sheets.length < 2) { status("Sešit musí mít aspoň 1 list. Pokud chceš smazat údaje, označ buňky a stiskni Delete.", true, 5000); return; }
+    var nm = curSheet().name;
+    if (!window.confirm("Smazat list „" + nm + "“ i se všemi údaji?")) return;
+    book.sheets.splice(book.active, 1); undoX = []; redoX = [];
+    switchSheet(Math.min(book.active, book.sheets.length - 1));
+    status("List „" + nm + "“ je smazaný.", false, 3000);
+  });
   $("sheetSel").addEventListener("change", function () { book.active = +$("sheetSel").value; active = { r: 0, c: 0 }; renderSheet(); });
 
   function fillSheetDefaults(sh) { sh.fmt = sh.fmt || {}; sh.style = sh.style || {}; sh.merges = sh.merges || []; sh.colW = sh.colW || []; sh.rowH = sh.rowH || []; sh.bold = sh.bold || {}; }
@@ -5125,6 +5136,7 @@ button.filebtn { font-weight: 700; }
       } else selectCell(r + (dr > 0 ? td.rowSpan : dr), c + (dc > 0 ? td.colSpan : dc), true);
     }
     else if (ready && e.key === "Delete") { e.preventDefault(); clearSel(); }
+    else if (ready && e.key === "Backspace" && (sel.r1 !== sel.r2 || sel.c1 !== sel.c2)) { e.preventDefault(); clearSel(); }
     else if (e.key === "F2") { e.preventDefault(); td.dataset.edited = "1"; var rg = document.createRange(); rg.selectNodeContents(td); rg.collapse(false); var ss = getSelection(); ss.removeAllRanges(); ss.addRange(rg); }
     else if (e.key === "Escape") { td.textContent = curSheet().cells[r][c] || ""; td.blur(); }
   });
@@ -5322,6 +5334,8 @@ button.filebtn { font-weight: 700; }
   function delCol() { var x = selCols(); structOp(false, x.at, -x.n); }
   $("xInsRow").addEventListener("click", function () { insRow(false); });
   $("xDelRow").addEventListener("click", delRow);
+  $("xClearVal").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("xClearVal").addEventListener("click", function () { clearSel(); });
   $("xInsCol").addEventListener("click", function () { insCol(false); });
   $("xDelCol").addEventListener("click", delCol);
 
