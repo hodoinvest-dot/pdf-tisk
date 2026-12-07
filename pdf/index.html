@@ -227,6 +227,8 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 .inst-strip span { flex: 1 1 260px; }
 .inst-done { color: var(--excel); font-weight: 700; }
 html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
+.inst.inst-notes { margin-bottom: 4px; padding: 12px 14px; }
+.inst.inst-notes #instText { display: none; }
 .resume { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .resume p { margin: 0; flex: 1 1 260px; }
 
@@ -7127,9 +7129,10 @@ button.filebtn { font-weight: 700; }
     function addr(app) { return site.replace(/^https?:\/\//, "").replace(/\/$/, "") + "/" + FOLDER[app]; }
     function how(app, why) {
       var a = "<b>" + addr(app) + "</b>", h;
-      if (st.standalone) h = "<p>Toto okno je už nainstalovaná aplikace. Další aplikaci si nainstaluješ z prohlížeče:</p><ol><li>Otevři prohlížeč <b>Chrome</b> nebo <b>Edge</b>.</li><li>Nahoře do adresy napiš " + a + " a stiskni Enter.</li><li>Klikni na modré tlačítko <b>Instalovat</b>.</li></ol>";
+      if (st.standalone && (android || ios)) h = "<p>Teď jsi v nainstalované aplikaci. Další aplikaci přidáš z prohlížeče:</p><ol><li>Zavři aplikaci a otevři prohlížeč <b>" + (ios ? "Safari" : "Chrome") + "</b>.</li><li>Nahoře do adresy napiš " + a + " a ťukni na Enter (šipka).</li>" + (ios ? "<li>Dole ťukni na <b>Sdílet</b> (čtvereček se šipkou) a potom <b>Přidat na plochu</b>.</li>" : "<li>Ťukni na modré tlačítko <b>Instalovat</b>. Když se nic neukáže, ťukni vpravo nahoře na <b>⋮</b> a vyber <b>Přidat na plochu</b>.</li>") + "</ol><p>Na ploše budeš mít hlavní aplikaci i tuto vedle sebe.</p>";
+      else if (st.standalone) h = "<p>Toto okno je už nainstalovaná aplikace. Další aplikaci si nainstaluješ z prohlížeče:</p><ol><li>Otevři prohlížeč <b>Chrome</b> nebo <b>Edge</b>.</li><li>Nahoře do adresy napiš " + a + " a stiskni Enter.</li><li>Klikni na modré tlačítko <b>Instalovat</b>.</li></ol>";
       else if (ios) h = "<ol><li>Dole na obrazovce klepni na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li><li>Posuň se níž a klepni na <b>Přidat na plochu</b>.</li><li>Vpravo nahoře klepni na <b>Přidat</b>. Hotovo, ikona je na ploše.</li></ol>";
-      else if (android) h = "<ol><li>Vpravo nahoře klepni na <b>⋮</b> (tři tečky).</li><li>Klepni na <b>Přidat na plochu</b> nebo <b>Instalovat aplikaci</b>.</li><li>Potvrď <b>Instalovat</b>. Hotovo, ikona je na ploše.</li></ol>";
+      else if (android) h = "<ol><li>Vpravo nahoře klepni na <b>⋮</b> (tři tečky).</li><li>Klepni na <b>Přidat na plochu</b> nebo <b>Instalovat aplikaci</b>.</li><li>Potvrď <b>Instalovat</b>. Hotovo, ikona je na ploše.</li></ol><p>Nevidíš v menu <b>Přidat na plochu</b>? Ťukni nejdřív v menu na <b>Otevřít v Chrome</b> a zkus to znovu.</p>";
       else if (firefox) h = "<p>Prohlížeč Firefox neumí dát aplikaci na plochu. Udělej to takto:</p><ol><li>Otevři prohlížeč <b>Chrome</b> nebo <b>Edge</b>.</li><li>Nahoře do adresy napiš " + a + " a stiskni Enter.</li><li>Klikni na modré tlačítko <b>Instalovat</b>.</li></ol>";
       else if (safariMac) h = "<ol><li>Nahoře v menu klikni na <b>Soubor</b>.</li><li>Klikni na <b>Přidat do Docku</b>.</li><li>Potvrď <b>Přidat</b>.</li></ol>";
       else h = (why === "dismissed" ? "<p>Instalace byla zrušena. Zkus to ještě jednou takto:</p>" : "") +
@@ -7198,7 +7201,8 @@ button.filebtn { font-weight: 700; }
       if (st.installed) $("instHow").hidden = true;
       else if (m.why) showHow(APP, m.why);
     });
-    if (APP) $("start").insertBefore(box, $("drop"));
+    if (APP === "notes") { var ed = document.querySelector("#viewNotes .nb-ed"); if (ed) { ed.insertBefore(box, ed.firstChild); box.classList.add("inst-notes"); } }
+    else if (APP) $("start").insertBefore(box, $("drop"));
     else {
       $("instStrip").hidden = false;
       $("instShow").addEventListener("click", function () { box.scrollIntoView({ block: "start", behavior: "smooth" }); });
