@@ -650,6 +650,51 @@ button.filebtn { font-weight: 700; }
   .r-open .dt { display: none; }
 }
 @media print { .bs { display: none !important; } }
+
+/* Kompaktný vzhľad na počítači (ako Office): menšie tlačidlá, menej riadkov */
+@media (pointer: fine) and (min-width: 701px) {
+  .bar-inner { padding-block: 6px; gap: 6px 10px; }
+  .brand { gap: 8px; }
+  .brand svg { width: 26px; height: 26px; }
+  .brand h1 { font-size: 16px; }
+  .file-name { font-size: 12px; }
+  .actions { gap: 4px; }
+  .actions button { font-size: 13px; padding: 5px 10px; min-height: 30px; border-radius: 7px; gap: 6px; }
+  .actions button svg { width: 15px; height: 15px; }
+  .autosave { font-size: 12px; }
+  .tools { padding-block: 4px; gap: 4px 10px; font-size: 13px; }
+  .fmt { gap: 3px; flex-wrap: wrap; overflow: visible; }
+  .tools button, .fmt button { min-height: 28px; padding: 3px 8px; font-size: 13px; border-radius: 6px; gap: 5px; }
+  .tools button svg, .fmt button svg { width: 16px; height: 16px; }
+  .tools select, .tools input[type=text], .tools input[type=search] { min-height: 28px; padding: 2px 6px; font-size: 13px; border-radius: 6px; }
+  .tools label { gap: 5px; }
+  .seg button { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+  .colorbtn { width: 32px; height: 28px; border-radius: 6px; }
+  .colorbtn .cb-a { font-size: 13px; }
+  .colorbtn .cb-bar { width: 18px; height: 3px; }
+  .colorbtn svg { width: 15px; height: 15px; }
+  .linkish { font-size: 13px; padding: 3px 4px; }
+  .small-btn { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+  #zoomBar.inl button { height: 26px; min-width: 26px; font-size: 15px; }
+  #zoomBar.inl #zoomPct { min-width: 50px; font-size: 12px; }
+  #zoomBar.inl::before { width: 15px; height: 15px; }
+  .hint-row { padding-block: 2px; font-size: 12px; }
+  main { padding-block: 10px 32px; }
+  .fbar { margin-bottom: 6px; gap: 6px; }
+  .fbar .cname { padding: 4px 8px; font-size: 13px; }
+  .fbar input { min-height: 28px; padding: 3px 8px; font-size: 13px; }
+  .sheet-wrap { max-height: calc(100vh - var(--hdrH, 150px) - 70px); }
+  .wrap { max-width: 1500px; }
+  .fmt .sep { margin: 3px 1px; }
+  #xClearVal { padding: 3px 6px; }
+  .fmt button { padding: 3px 6px; }
+  .fmt { gap: 2px; }
+  #wFont { width: 118px; } #blockSel { width: 104px; } #wSize { width: 56px; } #xSize { width: 52px; }
+}
+@media (pointer: fine) and (min-width: 701px) and (max-width: 1300px) {
+  #xClearVal .lbl-wide { display: none; }
+}
+
 </style>
 <style id="page-style"></style>
 </head>
@@ -826,10 +871,8 @@ button.filebtn { font-weight: 700; }
 
     <!-- Excel nástroje -->
     <div class="tools fmt" id="toolsSheet" hidden>
-      <label class="sheetpick" for="sheetSel">List <select id="sheetSel"></select></label>
-      <button type="button" id="addSheetBtn" title="Přidat nový prázdný list">+ List</button>
-      <button type="button" id="dupSheetBtn" title="Vytvořit kopii celého listu">Kopírovat list</button>
-      <button type="button" id="delSheetBtn" title="Odstranit tento list ze sešitu">Smazat list</button>
+      <label class="sheetpick" for="sheetSel"><select id="sheetSel"></select></label>
+      <button type="button" id="xShBtn" class="xdd" title="Přidat, kopírovat nebo smazat list" aria-haspopup="menu">Listy ▾</button>
       <span class="sep"></span>
       <button type="button" data-xs="b" title="Tučné (Ctrl+B)"><b>B</b></button>
       <button type="button" data-xs="i" title="Kurzíva (Ctrl+I)"><i>I</i></button>
@@ -863,27 +906,22 @@ button.filebtn { font-weight: 700; }
       </select>
       <button type="button" id="xDecMore" title="Přidat desetinné místo">,0+</button>
       <button type="button" id="xDecLess" title="Ubrat desetinné místo">,0−</button>
-      <button type="button" id="xClearVal" title="Vymaže text a čísla v označených buňkách (klávesa Delete)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vymazat obsah</button>
+      <button type="button" id="xClearVal" aria-label="Vymazat obsah" title="Vymazat obsah: vymaže text a čísla v označených buňkách (klávesa Delete)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl-wide">Vymazat obsah</span></button>
       <button type="button" id="xClear" title="Vymazat formát označených buněk">Vymazat formát</button>
       <span class="sep"></span>
       <button type="button" id="xUndo" title="Zpět (Ctrl+Z)" aria-label="Zpět"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" id="xRedo" title="Znovu (Ctrl+Y)" aria-label="Znovu"><svg width="18" height="18" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button type="button" id="xInsRow" title="Vložit řádek nad označený">Vložit řádek</button>
-      <button type="button" id="xDelRow" title="Smazat označené řádky">Smazat řádek</button>
-      <button type="button" id="xInsCol" title="Vložit sloupec vlevo od označeného">Vložit sloupec</button>
-      <button type="button" id="xDelCol" title="Smazat označené sloupce">Smazat sloupec</button>
-      <button type="button" id="xSortAsc" title="Seřadit od A do Z (od nejmenšího)">Seřadit A→Z</button>
+      <button type="button" id="xRcBtn" class="xdd" title="Vložit nebo smazat řádky a sloupce" aria-haspopup="menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M3 15h18M9 4v16" stroke="currentColor" stroke-width="1.5"/></svg>Řádky a sloupce</button>
+      <button type="button" id="xSortAsc" title="Seřadit od A do Z (od nejmenšího)">A→Z</button>
       <button type="button" id="xSortDesc" title="Seřadit od Z do A (od největšího)">Z→A</button>
-      <button type="button" id="addRowBtn">+ Řádky</button>
-      <button type="button" id="addColBtn">+ Sloupec</button>
       <span class="sep"></span>
-      <label for="orient">Tisk
+      <label for="orient" title="Jak se tabulka vytiskne">
         <select id="orient">
-          <option value="portrait">Na výšku</option>
-          <option value="landscape">Na šířku</option>
+          <option value="portrait">Tisk na výšku</option>
+          <option value="landscape">Tisk na šířku</option>
         </select>
       </label>
-      <label for="gridLines" class="chk"><input type="checkbox" id="gridLines" checked> Mřížka při tisku</label>
+      <label for="gridLines" class="chk"><input type="checkbox" id="gridLines" checked> Mřížka</label>
     </div>
   </div>
   <div class="findbar" id="findBar" hidden>
@@ -1028,6 +1066,21 @@ button.filebtn { font-weight: 700; }
 </main>
 
 <div class="ctxmenu bdmenu" id="bdMenu" hidden role="menu"></div>
+<div class="ctxmenu bdmenu" id="shMenu" hidden role="menu"><div class="bm-h">Listy</div>
+  <button type="button" id="addSheetBtn" title="Přidat nový prázdný list">+ Nový list</button>
+  <button type="button" id="dupSheetBtn" title="Vytvořit kopii celého listu">⧉ Kopírovat list</button>
+  <button type="button" id="delSheetBtn" title="Odstranit tento list ze sešitu">✕ Smazat list</button>
+</div>
+<div class="ctxmenu bdmenu" id="rcMenu" hidden role="menu"><div class="bm-h">Řádky a sloupce</div>
+  <button type="button" id="xInsRow" title="Vložit řádek nad označený">↥ Vložit řádek nad</button>
+  <button type="button" id="xDelRow" title="Smazat označené řádky">✕ Smazat řádek</button>
+  <hr>
+  <button type="button" id="xInsCol" title="Vložit sloupec vlevo od označeného">↤ Vložit sloupec vlevo</button>
+  <button type="button" id="xDelCol" title="Smazat označené sloupce">✕ Smazat sloupec</button>
+  <hr>
+  <button type="button" id="addRowBtn">+ Přidat řádky na konec</button>
+  <button type="button" id="addColBtn">+ Přidat sloupec na konec</button>
+</div>
 <div class="ctxmenu bdmenu" id="rotMenu" hidden role="menu"></div>
 <div class="ctxmenu" id="xMenu" hidden role="menu">
   <button type="button" data-xm="copy">Kopírovat</button>
@@ -1636,6 +1689,10 @@ button.filebtn { font-weight: 700; }
     autoT = setTimeout(function () { autoT = null; if (dirty) doSave(false, true); }, mode === "pdf" ? 3000 : 2000);
   }
   var inTab = !!window.__PT_TAB;
+  (function () { // výška hlavičky → tabuľka Excelu sa zmestí na obrazovku
+    var hb = document.querySelector("header.bar"); if (!hb || !window.ResizeObserver) return;
+    new ResizeObserver(function () { document.documentElement.style.setProperty("--hdrH", hb.offsetHeight + "px"); }).observe(hb);
+  })();
   var APP = window.PT_APP || "", APPT = window.PT_APPTITLE || "PDF Tisk";
   var APP_SUB = { "": "PDF, Word a Excel", pdf: "PDF dokumenty", word: "Dokumenty Word", excel: "Tabulky Excel", notes: "Poznámkový blok" }[APP];
   function tellShell() {
@@ -5806,10 +5863,14 @@ button.filebtn { font-weight: 700; }
     menu.style.left = Math.max(8, Math.min(rc.left, innerWidth - w - 8)) + "px";
     menu.style.top = (rc.bottom + 4 + h > innerHeight - 8 ? Math.max(8, innerHeight - h - 8) : rc.bottom + 4) + "px";
   }
-  function closeDd() { $("bdMenu").hidden = true; $("rotMenu").hidden = true; }
-  document.addEventListener("pointerdown", function (e) { if (!e.target.closest(".bdmenu, #xBdBtn, #xRotBtn")) closeDd(); });
+  function closeDd() { $("bdMenu").hidden = true; $("rotMenu").hidden = true; $("rcMenu").hidden = true; $("shMenu").hidden = true; }
+  document.addEventListener("pointerdown", function (e) { if (!e.target.closest(".bdmenu, #xBdBtn, #xRotBtn, #xRcBtn, #xShBtn")) closeDd(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDd(); if (brdMode) setBrdMode(null); } });
-  ["bdMenu", "rotMenu"].forEach(function (id) { $(id).addEventListener("mousedown", function (e) { if (!e.target.closest("select, input")) e.preventDefault(); }); });
+  $("xRcBtn").addEventListener("click", function () { openDd($("rcMenu"), $("xRcBtn")); });
+  $("rcMenu").addEventListener("click", function (e) { if (e.target.closest("button")) setTimeout(closeDd, 0); });
+  $("xShBtn").addEventListener("click", function () { openDd($("shMenu"), $("xShBtn")); });
+  $("shMenu").addEventListener("click", function (e) { if (e.target.closest("button")) setTimeout(closeDd, 0); });
+  ["bdMenu", "rotMenu", "rcMenu", "shMenu"].forEach(function (id) { $(id).addEventListener("mousedown", function (e) { if (!e.target.closest("select, input")) e.preventDefault(); }); });
 
   // otočenie textu
   (function () {
