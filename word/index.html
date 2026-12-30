@@ -2958,9 +2958,9 @@ button.filebtn { font-weight: 700; }
   /* ---------- lupa − 100 % + (všade) ---------- */
   (function () {
     var LV = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-    var z = { tiles: 1, doc: 1, sheet: 1, notes: 1 }, docFit = true;
-    try { var sv = JSON.parse(load("pt-zoom") || "{}"); Object.keys(z).forEach(function (k) { if (sv[k] >= 0.5 && sv[k] <= 3) z[k] = sv[k]; }); if (sv.docFit === false || (sv.docFit == null && z.doc !== 1)) docFit = false; } catch (e) {}
-    // Word na počítači: strana sa roztiahne na šírku okna (najviac 150 %), kým si človek nezvolí vlastnú lupu
+    var z = { tiles: 1, doc: 1, sheet: 1, notes: 1 }, docFit = false;
+    try { var sv = JSON.parse(load("pt-zoom") || "{}"); Object.keys(z).forEach(function (k) { if (sv[k] >= 0.5 && sv[k] <= 3) z[k] = sv[k]; }); docFit = sv.docWide === true; if (sv.docWide == null && sv.docFit != null) z.doc = 1; } catch (e) {}
+    // Word na počítači: klik na % roztiahne stranu na šírku okna (najviac 150 %); základ je 100 %
     function docZ() {
       if (!docFit) return z.doc;
       if (!window.matchMedia("(pointer: fine) and (min-width: 701px)").matches) return 1;
@@ -3011,7 +3011,7 @@ button.filebtn { font-weight: 700; }
         $("zoomSel").value = zoom; buildEditor();
       } else {
         if (k === "doc") { docFit = v == null; v = v || 1; }
-        z[k] = v; apply(); store("pt-zoom", JSON.stringify(Object.assign({ docFit: docFit }, z)));
+        z[k] = v; apply(); store("pt-zoom", JSON.stringify(Object.assign({ docWide: docFit }, z)));
       }
       sync();
     }
@@ -8889,8 +8889,8 @@ button.filebtn { font-weight: 700; }
         var rel = (mm - m1) / 10, whole = Math.abs(rel - Math.round(rel)) < 1e-6, half = Math.abs(rel * 2 - Math.round(rel * 2)) < 1e-6;
         if (whole && Math.round(rel) !== 0) {
           var n = Math.abs(Math.round(rel)), x = mm.toFixed(2);
-          out.push(vert ? '<text x="2.75" y="' + x + '" transform="rotate(-90 2.75 ' + x + ')" font-size="3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>"
-                        : '<text x="' + x + '" y="2.85" font-size="3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>");
+          out.push(vert ? '<text x="2.75" y="' + x + '" transform="rotate(-90 2.75 ' + x + ')" font-size="2.3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>"
+                        : '<text x="' + x + '" y="2.85" font-size="2.3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>");
         } else if (!whole) {
           var h = half ? 1.6 : 0.8, c = (5.5 - h) / 2;
           out.push(vert ? '<line x1="' + c + '" x2="' + (c + h) + '" y1="' + mm + '" y2="' + mm + '" stroke="#777" stroke-width=".2"/>' : '<line y1="' + c + '" y2="' + (c + h) + '" x1="' + mm + '" x2="' + mm + '" stroke="#777" stroke-width=".2"/>');
