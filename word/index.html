@@ -812,6 +812,18 @@ button.filebtn { font-weight: 700; }
   #xClearVal .lbl-wide { display: none; }
 }
 
+/* Excel a Word na počítači: žiadne zbytočné sivé okraje, v Exceli jeden posuvník */
+@media screen and (pointer: fine) {
+  main.wrap:has(> #viewSheet:not([hidden])) { max-width: none; padding: 0; }
+  main.wrap:has(> #viewDoc:not([hidden])) { max-width: none; padding: 4px 6px 12px; }
+  html:has(#viewDoc:not([hidden])) { scroll-padding-top: calc(var(--hdrH, 150px) + 12px); }
+  #viewSheet { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100vh - var(--hdrH, 150px) - 1px); min-height: 260px; }
+  #viewSheet .fbar { grid-column: 1 / -1; margin: 0; padding: 3px 4px; }
+  #viewSheet .sheet-wrap { grid-column: 1 / -1; min-height: 0; max-height: none; border-width: 1px 0; border-radius: 0; }
+  #viewSheet .sheet-tabs { padding: 0 4px; }
+  #viewSheet .sheet-note { margin: 0; padding: 0; text-indent: 8px; min-width: 0; align-self: center; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
 </style>
 <style id="page-style"></style>
 </head>
@@ -2946,19 +2958,32 @@ button.filebtn { font-weight: 700; }
   /* ---------- lupa − 100 % + (všade) ---------- */
   (function () {
     var LV = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-    var z = { tiles: 1, doc: 1, sheet: 1, notes: 1 };
-    try { var sv = JSON.parse(load("pt-zoom") || "{}"); Object.keys(z).forEach(function (k) { if (sv[k] >= 0.5 && sv[k] <= 3) z[k] = sv[k]; }); } catch (e) {}
+    var z = { tiles: 1, doc: 1, sheet: 1, notes: 1 }, docFit = true;
+    try { var sv = JSON.parse(load("pt-zoom") || "{}"); Object.keys(z).forEach(function (k) { if (sv[k] >= 0.5 && sv[k] <= 3) z[k] = sv[k]; }); if (sv.docFit === false || (sv.docFit == null && z.doc !== 1)) docFit = false; } catch (e) {}
+    // Word na počítači: strana sa roztiahne na šírku okna (najviac 150 %), kým si človek nezvolí vlastnú lupu
+    function docZ() {
+      if (!docFit) return z.doc;
+      if (!window.matchMedia("(pointer: fine) and (min-width: 701px)").matches) return 1;
+      var f = (document.documentElement.clientWidth - 14) / 822;
+      return Math.max(1, Math.min(1.5, Math.floor(f * 100) / 100));
+    }
+    function applyDoc() {
+      var v = docZ(), s = v === 1 ? "" : String(v);
+      if ($("editor").style.zoom === s) return;
+      $("editor").style.zoom = s;
+      $("rulH").style.zoom = $("rulV").style.zoom = $("rulH").previousElementSibling.style.zoom = s;
+      if (window.ptRulers) window.ptRulers();
+    }
+    window.addEventListener("resize", function () { if (mode === "doc" && docFit) sync(); });
     function kind() {
       if (mode === "pdf") return pdfView === "edit" ? "pdf" : "tiles";
       return mode === "doc" || mode === "sheet" || mode === "notes" ? mode : null;
     }
-    function cur(k) { return k === "pdf" ? (zoom === "fit" ? null : +zoom) : z[k]; }
+    function cur(k) { return k === "pdf" ? (zoom === "fit" ? null : +zoom) : k === "doc" ? docZ() : z[k]; }
     function apply() {
       grid.style.setProperty("--tz", z.tiles);
       if (typeof upgradeThumbs === "function") upgradeThumbs();
-      $("editor").style.zoom = z.doc === 1 ? "" : z.doc;
-      $("rulH").style.zoom = $("rulV").style.zoom = $("rulH").previousElementSibling.style.zoom = z.doc === 1 ? "" : z.doc;
-      if (window.ptRulers) window.ptRulers();
+      applyDoc();
       $("sheetWrap").style.zoom = z.sheet === 1 ? "" : z.sheet;
       $("nbText").style.zoom = z.notes === 1 ? "" : z.notes;
     }
@@ -2967,13 +2992,14 @@ button.filebtn { font-weight: 700; }
       var bar = $("zoomBar");
       bar.hidden = !k;
       if (!k) return;
+      if (k === "doc") applyDoc();
       // lupa priamo v lište nástrojov (na mobile ostáva dole vpravo)
       var row = !narrowMQ.matches && $({ tiles: "toolsPdf", pdf: "toolsEdit", doc: "toolsDoc", sheet: "toolsSheet", notes: "toolsNotes" }[k]);
       if (row) { var c = row.querySelector(":scope > .count"); if (bar.parentNode !== row || bar.nextSibling !== c) row.insertBefore(bar, c); bar.classList.add("inl"); }
       else if (bar.parentNode !== document.body) { document.body.appendChild(bar); bar.classList.remove("inl"); }
       var v = cur(k);
       $("zoomPct").textContent = v == null ? "Na šířku" : Math.round(v * 100) + " %";
-      $("zoomPct").title = k === "pdf" ? "Přizpůsobit na šířku" : "Zpět na 100 % (Ctrl a 0)";
+      $("zoomPct").title = k === "pdf" || (k === "doc" && !docFit) ? "Přizpůsobit na šířku" : "Zpět na 100 % (Ctrl a 0)";
     }
     function set(k, v) {
       if (k === "pdf") {
@@ -2983,7 +3009,10 @@ button.filebtn { font-weight: 700; }
           if (![].some.call($("zoomSel").options, function (o) { return o.value === zoom; })) { var o = document.createElement("option"); o.value = zoom; o.textContent = Math.round(v * 100) + " %"; $("zoomSel").appendChild(o); }
         }
         $("zoomSel").value = zoom; buildEditor();
-      } else { z[k] = v; apply(); store("pt-zoom", JSON.stringify(z)); }
+      } else {
+        if (k === "doc") { docFit = v == null; v = v || 1; }
+        z[k] = v; apply(); store("pt-zoom", JSON.stringify(Object.assign({ docFit: docFit }, z)));
+      }
       sync();
     }
     function step(d) {
@@ -2995,7 +3024,7 @@ button.filebtn { font-weight: 700; }
     }
     $("zoomIn").addEventListener("click", function () { step(1); });
     $("zoomOut").addEventListener("click", function () { step(-1); });
-    $("zoomPct").addEventListener("click", function () { var k = kind(); if (k) set(k, k === "pdf" ? null : 1); });
+    $("zoomPct").addEventListener("click", function () { var k = kind(); if (k) set(k, k === "pdf" || (k === "doc" && !docFit) ? null : 1); });
     window.addEventListener("wheel", function (e) {
       if (!(e.ctrlKey || e.metaKey) || !kind()) return;
       e.preventDefault(); step(e.deltaY < 0 ? 1 : -1);
@@ -3004,7 +3033,7 @@ button.filebtn { font-weight: 700; }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || !kind()) return;
       if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); step(1); }
       else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); step(-1); }
-      else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); var k = kind(); set(k, k === "pdf" ? null : 1); }
+      else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); var k = kind(); set(k, k === "pdf" || (k === "doc" && !docFit) ? null : 1); }
     });
     // dvojklik na stranu v náhľade = otvorí ju zväčšenú
     grid.addEventListener("dblclick", function (e) {
