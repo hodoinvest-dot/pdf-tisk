@@ -465,7 +465,9 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .calc-keys .ck-op { background: var(--accent-soft); color: var(--accent); }
 .calc-keys .ck-fn { font-size: 17px; }
 .calc-keys .ck-eq { background: var(--accent); color: #fff; border-color: var(--accent); }
-.calc-keys .ck-wide { grid-column: 1 / -1; height: 40px; }
+.calc-keys .ck-wide { grid-column: span 2; height: 40px; }
+.calc-expr { max-height: 102px; overflow-y: auto; }
+.calc-expr.long { font-size: 17px; }
 @media (max-width: 560px) { .calc { left: 8px !important; right: 8px !important; width: auto; top: auto !important; bottom: 8px; } }
 @media print { .calc { display: none !important; } }
 .brand h1 button.ver b { color: var(--accent); font-weight: 700; }
@@ -1265,7 +1267,7 @@ button.filebtn { font-weight: 700; }
     <button type="button" data-ck="4">4</button><button type="button" data-ck="5">5</button><button type="button" data-ck="6">6</button><button type="button" data-ck="-" class="ck-op">−</button>
     <button type="button" data-ck="1">1</button><button type="button" data-ck="2">2</button><button type="button" data-ck="3">3</button><button type="button" data-ck="+" class="ck-op">+</button>
     <button type="button" data-ck="%" class="ck-fn">%</button><button type="button" data-ck="0">0</button><button type="button" data-ck=",">,</button><button type="button" data-ck="=" class="ck-eq">=</button>
-    <button type="button" data-ck="B" class="ck-fn ck-wide" title="Smazat poslední znak (Backspace)">⌫ Zpět</button>
+    <button type="button" data-ck="B" class="ck-fn ck-wide" title="Smazat poslední znak (Backspace)">⌫ Zpět</button><button type="button" id="calcPaste" class="ck-fn ck-wide" title="Vložit zkopírovaná čísla (Ctrl+V). Když je jich víc, sečtou se.">Vložit</button>
   </div>
 </div>
 <div id="zoomBar" hidden role="group" aria-label="Zvětšení"><button type="button" id="zoomOut" title="Zmenšit (Ctrl a −)" aria-label="Zmenšit">−</button><button type="button" id="zoomPct" title="Zpět na 100 % (Ctrl a 0)">100 %</button><button type="button" id="zoomIn" title="Zvětšit (Ctrl a +)" aria-label="Zvětšit">+</button></div>
@@ -8458,11 +8460,11 @@ button.filebtn { font-weight: 700; }
     }
     function tryCalc(t) { try { var open = (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length; return calc(t.replace(/[+\-*/(]+$/, "") + new Array(Math.max(0, open) + 1).join(")")); } catch (e) { return null; } }
     function render() {
-      exprEl.textContent = show(expr);
+      exprEl.textContent = show(expr); exprEl.classList.toggle("long", expr.length > 36);
       var v = /[+\-*/%()]/.test(expr.replace(/^-/, "")) ? tryCalc(expr) : null;
       prevEl.innerHTML = v == null || justDone ? "&nbsp;" : "= " + fmtN(v);
       histEl.innerHTML = "";
-      hist.forEach(function (h) { var d = document.createElement("div"); d.textContent = h.e + " = " + h.r; d.title = "Použít výsledek"; d.dataset.v = h.v; histEl.appendChild(d); });
+      hist.forEach(function (h) { var d = document.createElement("div"); d.textContent = (h.e.length > 30 ? h.e.slice(0, 14) + " … " + h.e.slice(-8) : h.e) + " = " + h.r; d.title = "Použít výsledek"; d.dataset.v = h.v; histEl.appendChild(d); });
       histEl.scrollTop = histEl.scrollHeight;
     }
     function press(k) {
@@ -8485,7 +8487,7 @@ button.filebtn { font-weight: 700; }
         if (isOp && !expr && k !== "-") expr = "0";
         if (k === ".") { var seg = /[0-9.]*$/.exec(expr)[0]; if (seg.indexOf(".") >= 0) return; if (!seg) expr += "0"; }
         if (k === "%" && !/[0-9)]$/.test(expr)) return;
-        if (expr.length > 80) return;
+        if (/[0-9.]*$/.exec(expr)[0].length > 15 && /[0-9.]/.test(k)) return;
         expr += k;
       }
       render();
@@ -8510,6 +8512,75 @@ button.filebtn { font-weight: 700; }
       (nav.clipboard ? nav.clipboard.writeText(t) : Promise.reject()).then(function () { status("Zkopírováno " + t + ". Vlož ho přes Ctrl+V.", false, 2500); }).catch(function () { status("Kopírování se nepodařilo.", true, 3000); });
     }
     $("calcCopy").addEventListener("click", copyRes);
+    // vloženie skopírovaných čísel: jedno číslo, celý príklad alebo viac čísel (stĺpec) – tie sa spoja pomocou +
+    var NUM = /^(?:\d{1,3}(?: \d{3})+(?!\d)(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:\.\d{3}){2,}(?!\d)|\d+(?:[.,]\d+)?|[.,]\d+)/;
+    function parsePaste(txt) {
+      var tk = [];
+      function isVal(x) { return x && (x.n != null || x.o === ")" || x.o === "%"); }
+      String(txt).replace(/[\u00a0\u2000-\u200a\u202f\u205f]/g, " ").replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/[−–—]/g, "-").split(/[\r\n\t;]+/).forEach(function (ln) {
+        if (ln.indexOf("=") >= 0) { var q = ln.split("=").filter(function (p) { return /\d/.test(p); }); ln = q[0] || ""; }
+        ln = ln.replace(/(^|[^\d.,])\d{1,2}\. ?\d{1,2}\. ?\d{4}(?!\d)/g, "$1§")                 // dátum nie je suma
+          .replace(/(^|[^\p{L}])[xX×·](?![\p{L}])/gu, "$1*").replace(/÷/g, "/").replace(/(\d\s*):(?=\s*\d)/g, "$1/")
+          .replace(/(\d)[.,]-{1,2}(?!\d)/g, "$1")                                              // 150,-
+          .replace(/\p{L}[\p{L}\d_]*(?:[-.\/][\p{L}\d]+)*|\p{Sc}/gu, "§")
+          .replace(/\([^\d()]*\)/g, " ").replace(/\/\s*§/g, " ");
+        var i = 0, first = true, afterText = false;
+        while (i < ln.length) {
+          var m = NUM.exec(ln.slice(i)), ch = ln[i], last = tk[tk.length - 1];
+          if (m) {
+            var s = m[0].replace(/ /g, ""), c = s.lastIndexOf(","), d = s.lastIndexOf(".");
+            if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+            else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+            else s = s.replace(",", ".");
+            if (s[0] === ".") s = "0" + s;
+            if (isVal(last)) tk.push({ o: "+" });
+            tk.push({ n: s }); first = false; i += m[0].length; continue;
+          }
+          if (ch === "§") afterText = true;
+          else if (ch === "(") { if (isVal(last)) tk.push({ o: i && /\d/.test(ln[i - 1]) ? "*" : "+" }); tk.push({ o: ch }); first = false; }
+          else if (ch === ")") { if (isVal(last)) tk.push({ o: ch }); }
+          else if (ch === "%") { if (last && last.n != null) tk.push({ o: ch }); }
+          else if ("+-*/".indexOf(ch) >= 0) {
+            // pomlčka za textom („Faktúra - 50“) nie je mínus
+            if (!(first && ((afterText && !/[\d(]/.test(ln[i + 1] || "")) || (ch !== "-" && ch !== "+" && !isVal(last))))) tk.push({ o: ch });
+            first = false;
+          }
+          i++;
+        }
+      });
+      var nums = tk.filter(function (x) { return x.n != null; }).length;
+      if (!nums) return null;
+      function join(a) { return a.map(function (x) { return x.n != null ? x.n : x.o; }).join(""); }
+      var s = join(tk), lead = tk[0].o === "*" || tk[0].o === "/";
+      if (tryCalc(lead ? "1" + s : s) == null) {
+        // nedá sa čítať ako príklad – sčítaj aspoň všetky čísla
+        s = ""; tk.forEach(function (x, j) { if (x.n != null) { var neg = j && tk[j - 1].o === "-"; s += (neg ? "-" : s ? "+" : "") + x.n; } });
+      }
+      return { s: s.replace(/^\+/, ""), n: nums };
+    }
+    function say(t) { prevEl.textContent = t; }
+    function pasteText(txt) {
+      var p = parsePaste(txt); if (!p) { say("Ve zkopírovaném textu není číslo"); return false; }
+      var s = p.s, cur = justDone && !/^[*\/]/.test(s) ? "" : expr, lc = cur.slice(-1);
+      if (!cur && /^[*\/]/.test(s)) s = s.slice(1);
+      if (/[0-9.%)]/.test(lc) && !/^[-*\/]/.test(s)) cur += "+";
+      else if (/[-+*\/]/.test(lc) && !/^[0-9.]+$/.test(s) && (lc !== "+" || /^-/.test(s))) s = "(" + s.replace(/^[*\/]/, "").replace(/[+\-*\/]+$/, "") + ")";
+      expr = cur + s; justDone = false; render();
+      if (p.n > 1) { var v = tryCalc(expr); if (v != null && isFinite(v)) say("Vložená čísla: " + p.n + "   = " + fmtN(v)); }
+      exprEl.scrollTop = exprEl.scrollHeight; box.focus(); return true;
+    }
+    function onPaste(e) {
+      if (e.defaultPrevented || box.hidden) return;
+      e.preventDefault(); e.stopPropagation();
+      pasteText(e.clipboardData ? e.clipboardData.getData("text/plain") : "");
+    }
+    box.addEventListener("paste", onPaste);
+    document.addEventListener("paste", function (e) { var a = document.activeElement; if ((!a || a === document.body) && box.ownerDocument === document) onPaste(e); });
+    $("calcPaste").addEventListener("click", function () {
+      var nav = (box.ownerDocument.defaultView || window).navigator;
+      box.focus();
+      (nav.clipboard && nav.clipboard.readText ? nav.clipboard.readText() : Promise.reject()).then(pasteText).catch(function () { say("Stiskni Ctrl+V a čísla se vloží"); });
+    });
     function openCalc() {
       box.hidden = false; $("calcBtn").classList.add("on");
       try { var ps = JSON.parse(load("pt-calc-pos") || "null"); if (ps && innerWidth > 560) { box.style.left = Math.max(4, Math.min(ps.x, innerWidth - box.offsetWidth - 4)) + "px"; box.style.top = Math.max(4, Math.min(ps.y, innerHeight - 60)) + "px"; box.style.right = "auto"; } } catch (e) {}
@@ -8548,7 +8619,7 @@ button.filebtn { font-weight: 700; }
         w.document.body.style.margin = "0"; w.document.body.style.background = "var(--surface)";
         box.classList.add("calc-pip"); box.hidden = false; box.style.left = box.style.top = box.style.right = "";
         pipBtn.textContent = "↩ Do aplikace"; pipBtn.title = "Vrátit kalkulačku do aplikace";
-        w.document.body.appendChild(box); box.focus();
+        w.document.body.appendChild(box); box.focus(); w.document.addEventListener("paste", onPaste);
         $("calcBtn").classList.add("on");
         var back = function () {
           if (!pipWin) return; pipWin = null; box.classList.remove("calc-pip");
@@ -8583,7 +8654,7 @@ button.filebtn { font-weight: 700; }
       function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); try { store("pt-calc-pos", JSON.stringify({ x: parseInt(box.style.left), y: parseInt(box.style.top) })); } catch (e) {} }
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     });
-    window.ptCalc = { press: press, calc: calc, open: openCalc };
+    window.ptCalc = { press: press, calc: calc, open: openCalc, parse: parsePaste };
   })();
 
 
