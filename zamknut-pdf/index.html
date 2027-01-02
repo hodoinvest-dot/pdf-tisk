@@ -466,8 +466,12 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .calc-keys .ck-fn { font-size: 17px; }
 .calc-keys .ck-eq { background: var(--accent); color: #fff; border-color: var(--accent); }
 .calc-keys .ck-wide { grid-column: span 2; height: 40px; }
-.calc-expr { max-height: 102px; overflow-y: auto; }
-.calc-expr.long { font-size: 17px; }
+.calc-expr.long { font-size: 17px; max-height: 102px; overflow-y: auto; }
+.calc-expr, .calc-prev { user-select: text; -webkit-user-select: text; cursor: text; }
+.calc-hist div { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.calc-hist span { overflow: hidden; text-overflow: ellipsis; }
+.calc-hist button { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+.calc-hist button:hover { background: var(--accent); color: #fff; }
 @media (max-width: 560px) { .calc { left: 8px !important; right: 8px !important; width: auto; top: auto !important; bottom: 8px; } }
 @media print { .calc { display: none !important; } }
 .brand h1 button.ver b { color: var(--accent); font-weight: 700; }
@@ -8464,7 +8468,10 @@ button.filebtn { font-weight: 700; }
       var v = /[+\-*/%()]/.test(expr.replace(/^-/, "")) ? tryCalc(expr) : null;
       prevEl.innerHTML = v == null || justDone ? "&nbsp;" : "= " + fmtN(v);
       histEl.innerHTML = "";
-      hist.forEach(function (h) { var d = document.createElement("div"); d.textContent = (h.e.length > 30 ? h.e.slice(0, 14) + " … " + h.e.slice(-8) : h.e) + " = " + h.r; d.title = "Použít výsledek"; d.dataset.v = h.v; histEl.appendChild(d); });
+      hist.forEach(function (h) { var d = document.createElement("div"); d.textContent = (h.e.length > 30 ? h.e.slice(0, 14) + " … " + h.e.slice(-8) : h.e) + " = " + h.r; d.title = "Použít výsledek"; d.dataset.v = h.v;
+        var sp = document.createElement("span"), cb = document.createElement("button"); sp.textContent = d.textContent; d.textContent = ""; cb.type = "button"; cb.className = "calc-hc"; cb.title = "Zkopírovat toto číslo"; cb.setAttribute("aria-label", cb.title + " " + h.r);
+        cb.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 4H5.5A2.5 2.5 0 0 0 3 6.5V16" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+        d.appendChild(sp); d.appendChild(cb); histEl.appendChild(d); });
       histEl.scrollTop = histEl.scrollHeight;
     }
     function press(k) {
@@ -8494,11 +8501,12 @@ button.filebtn { font-weight: 700; }
     }
     box.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ck]"); if (b) { press(b.getAttribute("data-ck")); box.focus(); return; }
+      var hc = e.target.closest(".calc-hc"); if (hc) { copyNum(+hc.parentNode.dataset.v); box.focus(); return; }
       var h = e.target.closest(".calc-hist div"); if (h) { var lc = expr.slice(-1); expr = (justDone || !expr ? "" : expr) + (expr && !justDone && /[0-9.%)]/.test(lc) ? "+" : "") + h.dataset.v; justDone = false; render(); box.focus(); }
     });
     box.addEventListener("mousedown", function (e) { if (e.target.closest("button")) e.preventDefault(); });
     box.addEventListener("keydown", function (e) {
-      if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copyRes(); } return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !selTxt()) { e.preventDefault(); copyRes(); } return; }
       var k = e.key, map = { Enter: "=", "=": "=", Backspace: "B", Delete: "C", Escape: "X", "x": "*", "X": "*", ":": "/" };
       if (map[k]) k = map[k];
       if (k === "X") { e.preventDefault(); closeCalc(); return; }
@@ -8506,10 +8514,29 @@ button.filebtn { font-weight: 700; }
     });
     function flash(k) { var b = box.querySelector('[data-ck="' + (k === "." ? "," : k) + '"]'); if (b) { b.style.filter = "brightness(.85)"; setTimeout(function () { b.style.filter = ""; }, 120); } }
     function copyRes() {
-      var v = tryCalc(expr || "0"); if (v == null) return;
+      var v = !expr && hist.length ? +hist[hist.length - 1].v : tryCalc(expr || "0"); if (v == null) return;
+      copyNum(v);
+    }
+    function selTxt() { var s = (box.ownerDocument.defaultView || window).getSelection(); return s && box.contains(s.anchorNode) ? String(s).trim() : ""; }
+    function selAll(el) { var s = (box.ownerDocument.defaultView || window).getSelection(), r = box.ownerDocument.createRange(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r); }
+    // označené číslo sa skopíruje bez medzier a „=“, aby ho zobral aj Excel
+    box.addEventListener("copy", function (e) {
+      var t = selTxt().replace(/^.*=\s*/, ""); if (!t || !e.clipboardData) return;
+      if (/^[−-]?\s?[\d\s]+(,\d+)?$/.test(t)) t = t.replace(/\s/g, "").replace("−", "-");
+      e.preventDefault(); e.stopPropagation(); e.clipboardData.setData("text/plain", t); say("Zkopírováno: " + t);
+    });
+    [exprEl, prevEl].forEach(function (el) {
+      el.addEventListener("dblclick", function () { selAll(el); });
+      el.addEventListener("mousedown", function (e) { if (e.button === 2 && !selTxt()) selAll(el); });
+    });
+    function copyOld(t) {
+      var d = box.ownerDocument, a = d.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; d.body.appendChild(a); a.select();
+      var r = false; try { r = d.execCommand("copy"); } catch (e) {} a.remove(); box.focus(); return r;
+    }
+    function copyNum(v) {
       var t = fmtN(v).replace(/\s/g, "").replace("−", "-");
       var nav = (box.ownerDocument.defaultView || window).navigator;
-      (nav.clipboard ? nav.clipboard.writeText(t) : Promise.reject()).then(function () { status("Zkopírováno " + t + ". Vlož ho přes Ctrl+V.", false, 2500); }).catch(function () { status("Kopírování se nepodařilo.", true, 3000); });
+      (nav.clipboard ? nav.clipboard.writeText(t) : Promise.reject()).catch(function () { if (!copyOld(t)) throw 0; }).then(function () { say("Zkopírováno: " + t); }).catch(function () { say("Kopírování se nepodařilo"); });
     }
     $("calcCopy").addEventListener("click", copyRes);
     // vloženie skopírovaných čísel: jedno číslo, celý príklad alebo viac čísel (stĺpec) – tie sa spoja pomocou +
